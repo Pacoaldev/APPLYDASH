@@ -32,5 +32,19 @@ function createPrismaClient() {
   });
 }
 
-export const prisma = global.prisma ?? createPrismaClient();
-global.prisma = prisma;
+function getPrismaClient(): PrismaClient {
+  if (!global.prisma) {
+    global.prisma = createPrismaClient();
+  }
+  return global.prisma;
+}
+
+// Created on first use, so importing this module (for example while `next build`
+// collects page data) does not require DATABASE_URL.
+export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
+  get(_target, prop) {
+    const client = getPrismaClient();
+    const value = client[prop as keyof PrismaClient];
+    return typeof value === 'function' ? value.bind(client) : value;
+  },
+});

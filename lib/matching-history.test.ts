@@ -4,7 +4,7 @@ import {
   pickBestHistoryMatch,
   roleTokenOverlap,
   scoreHistoryMatch,
-} from "./matching-history";
+} from "./matching-history.ts";
 
 const nodeBackend: Parameters<typeof scoreHistoryMatch>[0] = {
   id: "node",

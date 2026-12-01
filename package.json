@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "test": "node --test lib/",
     "postinstall": "prisma generate || true",
     "check-env": "node scripts/check-env.js",
     "build:strict": "node scripts/check-env.js && next build",
