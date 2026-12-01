@@ -3,8 +3,8 @@ import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { JobDashboard } from "@/components/job-dashboard";
-import { DashboardHeader } from "@/components/dashboard-header";
 import { JobGridSkeleton } from "@/components/skeletons";
+import type { Job } from "@/types/job";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -17,16 +17,10 @@ export default async function DashboardPage() {
 
   if (!user) redirect("/login");
 
-  try {
-    const jobs = await getJobsForUser(user.id);
+  let jobs: Job[];
 
-    return (
-      <main className="w-full px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex flex-col min-h-[calc(100dvh-4.5rem)]">
-        <Suspense fallback={<JobGridSkeleton />}>
-          <JobDashboard data={jobs} />
-        </Suspense>
-      </main>
-    );
+  try {
+    jobs = await getJobsForUser(user.id);
   } catch (error) {
     return (
       <main className="mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-10 max-w-7xl">
@@ -54,4 +48,12 @@ export default async function DashboardPage() {
       </main>
     );
   }
+
+  return (
+    <main className="w-full px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex flex-col min-h-[calc(100dvh-4.5rem)]">
+      <Suspense fallback={<JobGridSkeleton />}>
+        <JobDashboard data={jobs} />
+      </Suspense>
+    </main>
+  );
 }

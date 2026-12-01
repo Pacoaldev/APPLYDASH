@@ -1,11 +1,13 @@
 // Environment variables configuration with runtime detection
+type EnvRecord = Record<string, string | undefined>;
+
 function getEnvVar(key: string, fallback: string = ''): string {
   // Try multiple sources for environment variables
   const sources = [
     process.env[key],
-    typeof window !== 'undefined' ? (window as any).__ENV__?.[key] : undefined,
+    typeof window !== 'undefined' ? (window as unknown as { __ENV__?: EnvRecord }).__ENV__?.[key] : undefined,
     // For DigitalOcean App Platform, sometimes vars are available differently
-    typeof global !== 'undefined' ? (global as any).__ENV__?.[key] : undefined
+    typeof global !== 'undefined' ? (global as unknown as { __ENV__?: EnvRecord }).__ENV__?.[key] : undefined
   ];
   
   return sources.find(val => val !== undefined && val !== null && val !== '') || fallback;

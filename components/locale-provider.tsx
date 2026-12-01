@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { createContext, useContext, useSyncExternalStore, useState, useCallback } from "react";
 import { translations, type Locale } from "@/lib/i18n/translations";
 
 const STORAGE_KEY = "applydash-locale";
@@ -16,27 +16,48 @@ type LocaleContextValue = {
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
-export function LocaleProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("en");
-  const [mounted, setMounted] = useState(false);
+// localStorage is an external store, so it is read through useSyncExternalStore
+// instead of being mirrored into state from an effect.
+const localeListeners = new Set<() => void>();
+const subscribeLocaleStore = (listener: () => void) => {
+  localeListeners.add(listener);
+  return () => {
+    localeListeners.delete(listener);
+  };
+};
+const notifyLocaleStore = () => localeListeners.forEach((listener) => listener());
 
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored === "en" || stored === "es") setLocaleState(stored);
-    } catch {
-      // ponytail: ignore blocked storage
-    }
-    setMounted(true);
-  }, []);
+function getStoredLocale(): Locale | null {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    return stored === "en" || stored === "es" ? stored : null;
+  } catch {
+    // ponytail: ignore blocked storage
+    return null;
+  }
+}
+
+const getServerLocale = () => null;
+
+// Mount guard: false while server rendering and during hydration, true afterwards.
+const noopSubscribe = () => () => {};
+const getMounted = () => true;
+const getServerMounted = () => false;
+
+export function LocaleProvider({ children }: { children: React.ReactNode }) {
+  const storedLocale = useSyncExternalStore(subscribeLocaleStore, getStoredLocale, getServerLocale);
+  const [localeOverride, setLocaleOverride] = useState<Locale | null>(null);
+  const mounted = useSyncExternalStore(noopSubscribe, getMounted, getServerMounted);
+  const locale = localeOverride ?? storedLocale ?? "en";
 
   const setLocale = useCallback((next: Locale) => {
-    setLocaleState(next);
+    setLocaleOverride(next);
     try {
       localStorage.setItem(STORAGE_KEY, next);
     } catch {
       // ponytail: ignore
     }
+    notifyLocaleStore();
   }, []);
 
   return (

@@ -7,6 +7,42 @@ import { Loader2, X, Star, AlertTriangle, CheckCircle, HelpCircle, AlertOctagon,
 import { filterHistoryMatches } from "@/lib/matching-history";
 import { getAllMatchingHistory } from "@/utils/indexedDB";
 
+type EvaluationScore = { score: number; notes?: string };
+
+type LegitimacySignal = { weight: string; signal: string; finding: string };
+
+// Shape of the MinionJobker history entries this panel renders.
+type MatchingEntry = {
+  createdAt?: string;
+  sourceUrl?: string;
+  brief?: {
+    company?: string;
+    role?: string;
+    summary?: string;
+    mustHave?: string[];
+    niceToHave?: string[];
+  };
+  evaluation?: {
+    globalScore?: number;
+    recommendApply?: boolean | string;
+    rationale?: string;
+    summary?: string;
+    compNotes?: string;
+    cvMatch?: EvaluationScore;
+    northStar?: EvaluationScore;
+    comp?: EvaluationScore;
+    culture?: EvaluationScore;
+    redFlags?: EvaluationScore;
+    cvChangePlan?: string[];
+    talkingPoints?: string[];
+    legitimacy?: {
+      tier?: string;
+      summary?: string;
+      signals?: LegitimacySignal[];
+    };
+  };
+};
+
 type Props = {
   jobId: string | null;
   company: string | null;
@@ -23,13 +59,16 @@ export function MatchingHistoryPanel({
   onClose,
 }: Props) {
   const { locale } = useLocale();
-  const [matchingData, setMatchingData] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [matchingData, setMatchingData] = useState<MatchingEntry[]>([]);
   const [activeTab, setActiveTab] = useState<"evaluation" | "plan" | "legitimacy">("evaluation");
 
+  // Every job/offer combination is a separate lookup, so "loading" is derived from it.
+  const lookupKey = jobId ? [jobId, applicationLink, company, position].join("|") : null;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const loading = lookupKey !== null && loadedKey !== lookupKey;
+
   useEffect(() => {
-    if (!jobId) return;
-    setLoading(true);
+    if (!lookupKey) return;
 
     const ctx = { applicationLink, company, position };
 
@@ -38,7 +77,7 @@ export function MatchingHistoryPanel({
         const matches = filterHistoryMatches(localHistory, ctx);
         if (matches.length > 0) {
           setMatchingData(matches);
-          setLoading(false);
+          setLoadedKey(lookupKey);
           return;
         }
 
@@ -49,7 +88,7 @@ export function MatchingHistoryPanel({
             } else {
               setMatchingData([]);
             }
-            setLoading(false);
+            setLoadedKey(lookupKey);
           },
         );
       })
@@ -60,10 +99,10 @@ export function MatchingHistoryPanel({
           } else {
             setMatchingData([]);
           }
-          setLoading(false);
+          setLoadedKey(lookupKey);
         });
       });
-  }, [jobId, applicationLink, company, position]);
+  }, [lookupKey, applicationLink, company, position]);
 
   if (!jobId) return null;
 
@@ -317,7 +356,7 @@ export function MatchingHistoryPanel({
 
                   {/* Must Have & Nice Have requirements */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {currentMatch.brief?.mustHave?.length > 0 && (
+                    {!!currentMatch.brief?.mustHave?.length && (
                       <div className="space-y-1.5">
                         <h5 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
                           Must Have
@@ -333,7 +372,7 @@ export function MatchingHistoryPanel({
                       </div>
                     )}
 
-                    {currentMatch.brief?.niceToHave?.length > 0 && (
+                    {!!currentMatch.brief?.niceToHave?.length && (
                       <div className="space-y-1.5">
                         <h5 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
                           Nice to Have
@@ -356,7 +395,7 @@ export function MatchingHistoryPanel({
               {activeTab === "plan" && (
                 <div className="space-y-6 animate-in fade-in-50 duration-200">
                   {/* CV Change Plan */}
-                  {currentMatch.evaluation?.cvChangePlan?.length > 0 && (
+                  {!!currentMatch.evaluation?.cvChangePlan?.length && (
                     <div className="space-y-2">
                       <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                         <FileText className="h-4 w-4 text-blue-400" />
@@ -374,7 +413,7 @@ export function MatchingHistoryPanel({
                   )}
 
                   {/* Talking Points */}
-                  {currentMatch.evaluation?.talkingPoints?.length > 0 && (
+                  {!!currentMatch.evaluation?.talkingPoints?.length && (
                     <div className="space-y-2">
                       <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                         <MessageSquare className="h-4 w-4 text-emerald-400" />
@@ -418,13 +457,13 @@ export function MatchingHistoryPanel({
                       </div>
 
                       {/* Signals list */}
-                      {currentMatch.evaluation.legitimacy.signals?.length > 0 && (
+                      {!!currentMatch.evaluation.legitimacy.signals?.length && (
                         <div className="space-y-3">
                           <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
                             {locale === "es" ? "Señales analizadas" : "Analyzed Signals"}
                           </h4>
                           <div className="space-y-3">
-                            {currentMatch.evaluation.legitimacy.signals.map((sig: any, i: number) => (
+                            {currentMatch.evaluation.legitimacy.signals.map((sig, i) => (
                               <div key={i} className={`p-3.5 rounded-xl border flex gap-3 ${getWeightColor(sig.weight)}`}>
                                 <div className="mt-0.5">
                                   {sig.weight === "positive" ? (
@@ -454,7 +493,7 @@ export function MatchingHistoryPanel({
                 <div className="border-t border-slate-800 pt-4 flex justify-between items-center text-xs text-slate-500">
                   <span>
                     {locale === "es" ? "Extraído el: " : "Extracted on: "}
-                    {new Date(currentMatch.createdAt).toLocaleDateString()}
+                    {new Date(currentMatch.createdAt ?? "").toLocaleDateString()}
                   </span>
                   <a
                     href={currentMatch.sourceUrl}

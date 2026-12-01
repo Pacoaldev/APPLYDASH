@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { createClient } from "@/utils/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { ensureUserExists } from "@/lib/userService";
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
         appliedDate: parsedAppliedDate,
         nextFollowUpDate,
         tags: parseTags(tags),
-        tasks: tasks ? (tasks as any) : [],
+        tasks: tasks ? (tasks as unknown as Prisma.InputJsonValue) : [],
         userid: user.id,
       },
     });

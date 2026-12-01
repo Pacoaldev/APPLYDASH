@@ -14,9 +14,9 @@ export function ShortcutsModal({ isOpen, onClose }: Props) {
   if (!isOpen) return null;
 
   const shortcuts = [
-    { key: "N", description: (t.dashboard as any).shortcutsNew || "New job" },
-    { key: "S", description: (t.dashboard as any).shortcutsSave || "Save / Update changes" },
-    { key: "Esc", description: (t.dashboard as any).shortcutsClose || "Cancel / Close panel" },
+    { key: "N", description: t.dashboard.shortcutsNew || "New job" },
+    { key: "S", description: t.dashboard.shortcutsSave || "Save / Update changes" },
+    { key: "Esc", description: t.dashboard.shortcutsClose || "Cancel / Close panel" },
   ];
 
   return (
@@ -26,7 +26,7 @@ export function ShortcutsModal({ isOpen, onClose }: Props) {
           <div className="flex items-center gap-2">
             <Keyboard className="h-5 w-5 text-blue-600 dark:text-blue-400" />
             <h3 className="font-semibold text-foreground">
-              {(t.dashboard as any).shortcutsTitle || "Keyboard Shortcuts"}
+              {t.dashboard.shortcutsTitle || "Keyboard Shortcuts"}
             </h3>
           </div>
           <button

@@ -6,13 +6,17 @@ import {
   useRef,
   useState,
   useCallback,
+  useSyncExternalStore,
 } from "react";
 import { AgGridReact } from "ag-grid-react";
 import {
   CellValueChangedEvent,
   ColDef,
+  FirstDataRenderedEvent,
+  GridReadyEvent,
   ICellRendererParams,
   RowClickedEvent,
+  type ColumnState,
   themeQuartz,
 } from "ag-grid-community";
 import { Job } from "@/types/job";
@@ -263,8 +267,11 @@ type Props = {
   onRowDoubleClick?: (job: Job) => void;
 };
 
-function getInitialGridWidth(): number | "100%" {
-  if (typeof window === "undefined") return "100%";
+// Persisted grid size lives in localStorage, so it is read as an external store.
+// The server snapshot keeps the first render identical to the previous behaviour
+// (GRID_MIN_H / "100%"): reading storage during hydration would mismatch the SSR markup.
+const noopGridSubscribe = () => () => {};
+function getStoredGridWidth(): number | "100%" {
   try {
     const stored = localStorage.getItem(GRID_WIDTH_KEY);
     if (stored) return Math.max(GRID_MIN_W, Number(stored));
@@ -273,9 +280,7 @@ function getInitialGridWidth(): number | "100%" {
   }
   return "100%";
 }
-
-function getInitialGridHeight(rowCount: number): number {
-  if (typeof window === "undefined") return 400;
+function getStoredGridHeight(rowCount: number): number {
   try {
     const stored = localStorage.getItem(GRID_HEIGHT_KEY);
     if (stored) return Math.max(GRID_MIN_H, Number(stored));
@@ -284,6 +289,8 @@ function getInitialGridHeight(rowCount: number): number {
   }
   return Math.min(720, Math.max(400, 100 + rowCount * 42 + 56));
 }
+const getServerGridWidth = (): number | "100%" => "100%";
+const getServerGridHeight = (): number => GRID_MIN_H;
 
 function parseCsvLine(line: string, sep: string): string[] {
   const result: string[] = [];
@@ -340,26 +347,32 @@ export default function JobGrid({ data, onJobsChange, onShowHistory, onShowMatch
   const gridWrapRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [rowData, setRowData] = useState<Job[]>(data);
-  const [gridHeight, setGridHeight] = useState(GRID_MIN_H);
-  const [gridWidth, setGridWidth] = useState<number | "100%">("100%");
+  const [gridHeightOverride, setGridHeight] = useState<number | null>(null);
+  const [gridWidthOverride, setGridWidth] = useState<number | "100%" | null>(null);
+  const storedGridHeight = useSyncExternalStore(
+    noopGridSubscribe,
+    () => getStoredGridHeight(data.length),
+    getServerGridHeight,
+  );
+  const storedGridWidth = useSyncExternalStore(
+    noopGridSubscribe,
+    getStoredGridWidth,
+    getServerGridWidth,
+  );
+  const gridHeight = gridHeightOverride ?? storedGridHeight;
+  const gridWidth = gridWidthOverride ?? storedGridWidth;
 
-  // Read persisted size from localStorage after mount (avoids SSR mismatch)
-  useEffect(() => {
-    try {
-      const storedH = localStorage.getItem(GRID_HEIGHT_KEY);
-      setGridHeight(storedH ? Math.max(GRID_MIN_H, Number(storedH)) : Math.min(720, Math.max(400, 100 + data.length * 42 + 56)));
-      const storedW = localStorage.getItem(GRID_WIDTH_KEY);
-      setGridWidth(storedW ? Math.max(GRID_MIN_W, Number(storedW)) : "100%");
-    } catch {
-      // storage blocked — use defaults
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const updateRows = (next: Job[]) => {
+  const updateRows = useCallback((next: Job[]) => {
     setRowData(next);
     onJobsChange?.(next);
-  };
+  }, [onJobsChange]);
+
+  // Sync the local rows with the incoming list (adjust during render, not in an effect)
+  const [prevData, setPrevData] = useState<Job[]>(data);
+  if (prevData !== data) {
+    setPrevData(data);
+    setRowData(data);
+  }
 
   useEffect(() => {
     if (gridRef.current?.api) {
@@ -378,7 +391,6 @@ export default function JobGrid({ data, onJobsChange, onShowHistory, onShowMatch
         gridRef.current.api.ensureIndexVisible(0);
       }
     }
-    setRowData(data);
   }, [data]);
 
   useEffect(() => {
@@ -807,11 +819,7 @@ export default function JobGrid({ data, onJobsChange, onShowHistory, onShowMatch
 
 
 
-  const fitColumns = () => {
-    gridRef.current?.api?.sizeColumnsToFit();
-  };
-
-  const onGridReady = (params: any) => {
+  const onGridReady = (params: GridReadyEvent<Job>) => {
     // Ensure paging chrome is off even after HMR / persisted grid option quirks
     params.api.setGridOption("pagination", false);
     params.api.setGridOption("suppressPaginationPanel", true);
@@ -826,7 +834,7 @@ export default function JobGrid({ data, onJobsChange, onShowHistory, onShowMatch
 
         const state = params.api.getColumnState();
         const nextMap: Record<string, boolean> = {};
-        state.forEach((col: any) => {
+        state.forEach((col: ColumnState) => {
           if (col.colId) {
             nextMap[col.colId] = !col.hide;
           }
@@ -841,7 +849,7 @@ export default function JobGrid({ data, onJobsChange, onShowHistory, onShowMatch
     }
   };
 
-  const onFirstDataRendered = (params: any) => {
+  const onFirstDataRendered = (params: FirstDataRenderedEvent<Job>) => {
     const storedState = localStorage.getItem("applydash-column-state");
     if (!storedState) {
       params.api.sizeColumnsToFit();
@@ -943,7 +951,6 @@ export default function JobGrid({ data, onJobsChange, onShowHistory, onShowMatch
 
     const ids = Array.from(dirtyRows.keys());
     let successCount = 0;
-    let errorCount = 0;
 
     for (const id of ids) {
       const rowNode = api?.getRowNode(id);
@@ -951,14 +958,12 @@ export default function JobGrid({ data, onJobsChange, onShowHistory, onShowMatch
       try {
         const result = await updateJob(rowNode.data);
         if (result.error) {
-          errorCount++;
           toast.error(t.dashboard.toast.updateError, { description: result.error });
         } else if (result.success && result.data) {
           successCount++;
           updateRows(rowData.map((j) => (j.id === id ? (result.data as Job) : j)));
         }
       } catch {
-        errorCount++;
         toast.error(t.dashboard.toast.unexpectedError);
       }
     }

@@ -16,14 +16,16 @@ type Props = {
 export function StatusHistoryPanel({ jobId, company, onClose }: Props) {
   const { t, locale } = useLocale();
   const [history, setHistory] = useState<JobStatusHistoryEntry[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loadedJobId, setLoadedJobId] = useState<string | null>(null);
+
+  // Derived: a fetch is in flight until the loaded history matches the current job
+  const loading = !!jobId && !isUnsavedId(jobId) && loadedJobId !== jobId;
 
   useEffect(() => {
     if (!jobId || isUnsavedId(jobId)) return;
-    setLoading(true);
     fetchStatusHistory(jobId).then((result) => {
       if (result.success && result.data) setHistory(result.data);
-      setLoading(false);
+      setLoadedJobId(jobId);
     });
   }, [jobId]);
 

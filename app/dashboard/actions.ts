@@ -2,10 +2,12 @@
 
 import { createClient } from "@/utils/supabase/server";
 import { prisma } from "@/lib/prisma";
+import type { Job as PrismaJob, Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { ensureUserExists } from "@/lib/userService";
 import { getJobStatusHistory } from "@/lib/jobService";
 import { jobSchema, updateJobSchema } from "@/validation/jobSchema";
+import type { JobTask } from "@/types/job";
 import fs from "fs/promises";
 import path from "path";
 import { filterHistoryMatches, type HistoryRun } from "@/lib/matching-history";
@@ -29,7 +31,7 @@ function formatDateForDisplay(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-function formatJob(job: any) {
+function formatJob(job: PrismaJob) {
   return {
     ...job,
     appliedDate: job.appliedDate ? formatDateForDisplay(job.appliedDate) : null,
@@ -40,7 +42,7 @@ function formatJob(job: any) {
     recruiterName: job.recruiterName ?? null,
     recruiterEmail: job.recruiterEmail ?? null,
     recruiterLinkedin: job.recruiterLinkedin ?? null,
-    tasks: Array.isArray(job.tasks) ? job.tasks : [],
+    tasks: Array.isArray(job.tasks) ? (job.tasks as unknown as JobTask[]) : [],
   };
 }
 
@@ -82,7 +84,7 @@ export async function createJob(data: unknown) {
         appliedDate: parsedAppliedDate,
         nextFollowUpDate: parsedNextFollowUpDate,
         tags: parseTags(tags),
-        tasks: tasks ? (tasks as any) : [],
+        tasks: tasks ? (tasks as unknown as Prisma.InputJsonValue) : [],
         userid: user.id,
       },
     });
@@ -131,7 +133,7 @@ export async function updateJob(data: unknown) {
         appliedDate: parseDateField(appliedDate),
         nextFollowUpDate: parseDateField(nextFollowUpDate),
         tags: tags !== undefined ? parseTags(tags) : undefined,
-        tasks: tasks !== undefined ? (tasks as any) : undefined,
+        tasks: tasks !== undefined ? (tasks as unknown as Prisma.InputJsonValue) : undefined,
       },
     });
 
@@ -216,7 +218,7 @@ export async function importJobs(rows: unknown[]) {
           appliedDate: parseDateField(appliedDate),
           nextFollowUpDate: parseDateField(nextFollowUpDate),
           tags: parseTags(tags),
-          tasks: tasks ? (tasks as any) : [],
+          tasks: tasks ? (tasks as unknown as Prisma.InputJsonValue) : [],
           userid: user.id,
         },
       });

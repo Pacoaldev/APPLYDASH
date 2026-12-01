@@ -18,15 +18,17 @@ type Props = {
 
 export function JobDetailPanel({ job, onClose, onSave, onShowMatching }: Props) {
   const { t, locale } = useLocale();
-  const [form, setForm] = useState<Job | null>(null);
+  const [form, setForm] = useState<Job | null>(() => (job ? { ...job } : null));
+  const [prevJob, setPrevJob] = useState<Job | null>(job);
   const [saving, setSaving] = useState(false);
   const [newTaskText, setNewTaskText] = useState("");
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // Sync form when job changes
-  useEffect(() => {
+  // Sync form when job changes (adjust during render, not in an effect)
+  if (prevJob !== job) {
+    setPrevJob(job);
     setForm(job ? { ...job } : null);
-  }, [job]);
+  }
 
   // Close on Escape
   useEffect(() => {
@@ -42,7 +44,7 @@ export function JobDetailPanel({ job, onClose, onSave, onShowMatching }: Props) 
 
   if (!form) return null;
 
-  const set = (key: keyof Job, value: any) =>
+  const set = <K extends keyof Job>(key: K, value: Job[K]) =>
     setForm((prev) => prev ? { ...prev, [key]: value } : prev);
 
   const addTask = () => {

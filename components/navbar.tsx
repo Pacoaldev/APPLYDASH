@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
+import Image from "next/image";
 import { createClient } from "@/utils/supabase/client";
 import { logout } from "@/app/(auth)/logout/action";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -12,7 +14,7 @@ import { ShortcutsModal } from "@/components/shortcuts-modal";
 export function NavbarDemo() {
   const [user, setUser] = useState<{ email?: string } | null>(null);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
-  const { t } = useLocale();
+  const { t, mounted } = useLocale();
   const supabase = createClient();
 
   useEffect(() => {
@@ -48,15 +50,13 @@ export function NavbarDemo() {
   };
 
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
   return (
     <div className="relative w-full">
       <nav className="flex items-center justify-between w-full px-4 py-2 bg-transparent lg:px-8">
         {/* Logo and Title */}
         <div className="flex items-center gap-2">
           <span>
-            <img src="/applydashlogo.webp" alt="App Logo" width={60} height={60} className="rounded-xl" />
+            <Image src="/applydashlogo.webp" alt="App Logo" width={60} height={60} priority className="rounded-xl" />
           </span>
           <span className="font-bold text-xl text-blue-700 dark:text-blue-400 tracking-wide">APPLYDASH</span>
         </div>
@@ -68,19 +68,19 @@ export function NavbarDemo() {
             <button
               onClick={() => setIsShortcutsOpen(true)}
               className="p-2 rounded-lg hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
-              title={(t.dashboard as any).shortcutsTitle || "Keyboard Shortcuts"}
+              title={t.dashboard.shortcutsTitle || "Keyboard Shortcuts"}
             >
               <Keyboard className="h-5 w-5" />
             </button>
             {!user ? (
               <>
-                <a href="/" className="text-muted-foreground hover:text-blue-700 dark:hover:text-blue-400 transition">{t.nav.home}</a>
+                <Link href="/" className="text-muted-foreground hover:text-blue-700 dark:hover:text-blue-400 transition">{t.nav.home}</Link>
                 <a href="/login" className="px-4 py-2 text-muted-foreground hover:text-blue-700 dark:hover:text-blue-400 transition rounded-lg hover:bg-accent">{t.nav.login}</a>
                 <a href="/register" className="px-4 py-2 text-muted-foreground hover:text-blue-700 dark:hover:text-blue-400 transition rounded-lg hover:bg-accent">{t.nav.register}</a>
               </>
             ) : (
               <>
-                <a href="/" className="text-muted-foreground hover:text-blue-700 dark:hover:text-blue-400 transition">{t.nav.home}</a>
+                <Link href="/" className="text-muted-foreground hover:text-blue-700 dark:hover:text-blue-400 transition">{t.nav.home}</Link>
                 <span className="text-blue-700 dark:text-blue-400 font-semibold px-3 py-2">{user.email}</span>
                 <a href="/dashboard" className="px-4 py-2 rounded-lg font-semibold text-white bg-linear-to-r from-blue-500 to-blue-700 shadow hover:scale-105 transition">{t.nav.dashboard}</a>
                 <button onClick={handleLogout} className="px-4 py-2 rounded-lg font-semibold text-white bg-linear-to-r from-red-500 to-red-700 shadow hover:scale-105 transition">{t.nav.logout}</button>
@@ -95,7 +95,7 @@ export function NavbarDemo() {
           <button
             onClick={() => setIsShortcutsOpen(true)}
             className="p-2 rounded-lg hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
-            title={(t.dashboard as any).shortcutsTitle || "Keyboard Shortcuts"}
+            title={t.dashboard.shortcutsTitle || "Keyboard Shortcuts"}
           >
             <Keyboard className="h-5 w-5" />
           </button>
@@ -121,7 +121,7 @@ export function NavbarDemo() {
               <button onClick={() => { handleLogout(); setMobileOpen(false); }} className="w-full px-4 py-3 rounded-xl font-bold text-white bg-linear-to-r from-blue-500 to-blue-700 shadow hover:scale-105 transition">{t.nav.logout}</button>
             </>
           )}
-          <a href="/" className="text-muted-foreground hover:text-blue-700 dark:hover:text-blue-400 transition w-full text-center py-3 rounded-xl" onClick={() => setMobileOpen(false)}>{t.nav.home}</a>
+          <Link href="/" className="text-muted-foreground hover:text-blue-700 dark:hover:text-blue-400 transition w-full text-center py-3 rounded-xl" onClick={() => setMobileOpen(false)}>{t.nav.home}</Link>
         </div>
       )}
       <ShortcutsModal isOpen={isShortcutsOpen} onClose={() => setIsShortcutsOpen(false)} />

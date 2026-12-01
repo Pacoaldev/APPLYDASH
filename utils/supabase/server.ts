@@ -1,4 +1,4 @@
-import { createServerClient } from '@supabase/ssr'
+import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { config, validateConfig } from '../../lib/config'
 
@@ -6,7 +6,8 @@ export async function createClient() {
   // During build time, environment variables might not be available
   if (process.env.NODE_ENV === 'production' && !process.env.NEXT_PUBLIC_SUPABASE_URL) {
     // This is likely during build - return a dummy client to prevent build failures
-    const cookieStore = await cookies()
+    // Reading cookies keeps the route dynamic, exactly like the client below.
+    await cookies()
     return createServerClient('https://placeholder.supabase.co', 'placeholder-key', {
       cookies: {
         getAll() { return [] },
@@ -29,7 +30,7 @@ export async function createClient() {
         getAll() {
           return cookieStore.getAll()
         },
-        setAll(cookiesToSet: Array<{ name: string; value: string; options?: any }>) {
+        setAll(cookiesToSet: Array<{ name: string; value: string; options?: CookieOptions }>) {
           try {
             cookiesToSet.forEach(({ name, value, options }) =>
               cookieStore.set(name, value, options)

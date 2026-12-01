@@ -1,4 +1,4 @@
-import { Job, JobStatusHistoryEntry } from "@/types/job";
+import { Job, JobStatusHistoryEntry, JobTask } from "@/types/job";
 
 function formatDate(date: Date | null | undefined): string | null {
   if (!date) return null;
@@ -24,13 +24,13 @@ export async function getJobsForUser(userId: string): Promise<Job[]> {
   const { prisma } = await import("@/lib/prisma");
 
   try {
-    const jobs = (await prisma.job.findMany({
+    const jobs = await prisma.job.findMany({
       where: { userid: userId },
       orderBy: { createdAt: "asc" },
       include: {
         statusHistory: { orderBy: { changedAt: "desc" }, take: 20 },
       },
-    })) as any[];
+    });
 
     return jobs.map((job) => ({
       id: job.id,
@@ -50,7 +50,7 @@ export async function getJobsForUser(userId: string): Promise<Job[]> {
       recruiterName: job.recruiterName,
       recruiterEmail: job.recruiterEmail,
       recruiterLinkedin: job.recruiterLinkedin,
-      tasks: Array.isArray(job.tasks) ? (job.tasks as any) : [],
+      tasks: Array.isArray(job.tasks) ? (job.tasks as unknown as JobTask[]) : [],
       statusHistory: mapHistory(job.statusHistory),
     }));
   } catch (error) {

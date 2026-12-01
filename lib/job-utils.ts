@@ -170,7 +170,7 @@ function normalizeSearchText(value: string): string {
     .trim();
 }
 
-export function jobMatchesSearch(job: Job, query: string, locale: Locale = "en"): boolean {
+export function jobMatchesSearch(job: Job, query: string): boolean {
   const normalizedQuery = normalizeSearchText(query);
   if (!normalizedQuery) return true;
 

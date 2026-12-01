@@ -40,9 +40,12 @@ export function JobDashboard({ data }: Props) {
   });
   const [searchQuery, setSearchQuery] = useState("");
 
-  useEffect(() => {
+  // Reset the local list when the server sends a new one (adjust during render, not in an effect)
+  const [prevData, setPrevData] = useState<Job[]>(data);
+  if (prevData !== data) {
+    setPrevData(data);
     setJobs(data);
-  }, [data]);
+  }
 
   // Mobile: force table — Kanban switcher is hidden below md
   useEffect(() => {
@@ -74,7 +77,7 @@ export function JobDashboard({ data }: Props) {
   const filteredJobs = useMemo(() => {
     const query = searchQuery.trim();
     let byFilter = query
-      ? jobs.filter((job) => jobMatchesSearch(job, query, locale))
+      ? jobs.filter((job) => jobMatchesSearch(job, query))
       : jobs;
 
     byFilter = filterJobs(byFilter, filter);
@@ -96,7 +99,7 @@ export function JobDashboard({ data }: Props) {
     }
 
     return byFilter;
-  }, [jobs, filter, hideRejected, hideGhosted, searchQuery, locale]);
+  }, [jobs, filter, hideRejected, hideGhosted, searchQuery]);
 
   const handleJobsChange = (updated: Job[]) => {
     const updatedMap = new Map(updated.map((j) => [j.id, j]));
@@ -267,6 +270,7 @@ export function JobDashboard({ data }: Props) {
       </div>
 
       <StatusHistoryPanel
+        key={historyJob?.id ?? "no-job"}
         jobId={historyJob?.id ?? null}
         company={historyJob?.company ?? null}
         onClose={() => setHistoryJob(null)}
@@ -288,6 +292,7 @@ export function JobDashboard({ data }: Props) {
         onShowMatching={setMatchingJob}
       />
       <MatchingHistoryPanel
+        key={matchingJob?.id ?? "no-job"}
         jobId={matchingJob?.id ?? null}
         company={matchingJob?.company ?? null}
         position={matchingJob?.position ?? null}

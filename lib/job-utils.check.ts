@@ -45,7 +45,7 @@ const rejectedSample: Job = {
   status: "Rechazado",
   notes: "nota secreta",
 };
-if (!jobMatchesSearch(rejectedSample, "hidden", "es")) throw new Error("search should match hidden company");
-if (!jobMatchesSearch(rejectedSample, "rechazado", "es")) throw new Error("search should match localized status");
-if (!jobMatchesSearch(rejectedSample, "secreta", "es")) throw new Error("search should match notes");
-if (jobMatchesSearch(rejectedSample, "inexistente", "es")) throw new Error("search should not match unrelated query");
+if (!jobMatchesSearch(rejectedSample, "hidden")) throw new Error("search should match hidden company");
+if (!jobMatchesSearch(rejectedSample, "rechazado")) throw new Error("search should match localized status");
+if (!jobMatchesSearch(rejectedSample, "secreta")) throw new Error("search should match notes");
+if (jobMatchesSearch(rejectedSample, "inexistente")) throw new Error("search should not match unrelated query");

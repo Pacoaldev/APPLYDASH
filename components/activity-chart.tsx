@@ -36,7 +36,7 @@ function formatWeekLabel(weekKey: string, locale: string): string {
 }
 
 export function ActivityChart({ jobs }: Props) {
-  const { t, locale } = useLocale();
+  const { locale } = useLocale();
   const [open, setOpen] = useState(false);
 
   const chartData = useMemo(() => {

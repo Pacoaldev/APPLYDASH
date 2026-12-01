@@ -7,6 +7,12 @@ interface ClientConfig {
   siteUrl: string;
 }
 
+interface WindowEnv {
+  NEXT_PUBLIC_SUPABASE_URL?: string;
+  NEXT_PUBLIC_SUPABASE_ANON_KEY?: string;
+  NEXT_PUBLIC_SITE_URL?: string;
+}
+
 let cachedConfig: ClientConfig | null = null;
 
 export async function getClientConfig(): Promise<ClientConfig> {
@@ -21,8 +27,9 @@ export async function getClientConfig(): Promise<ClientConfig> {
 
 export function getClientConfigSync(): ClientConfig {
   // Try to get from window.__ENV__ first (injected during build)
-  if (typeof window !== 'undefined' && (window as any).__ENV__) {
-    const env = (window as any).__ENV__;
+  const windowEnv = typeof window !== 'undefined' ? (window as unknown as { __ENV__?: WindowEnv }).__ENV__ : undefined;
+  if (windowEnv) {
+    const env = windowEnv;
     if (env.NEXT_PUBLIC_SUPABASE_URL && env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
       return {
         supabaseUrl: env.NEXT_PUBLIC_SUPABASE_URL,

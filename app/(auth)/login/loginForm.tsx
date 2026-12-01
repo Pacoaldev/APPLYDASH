@@ -18,8 +18,7 @@ import {
 } from "@/components/ui/form";
 import { passwordSchema } from "@/validation/passwordSchema";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
-import React, { Suspense, useState } from "react";
+import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { loginUser } from "./action";
@@ -37,7 +36,6 @@ const formSchema = z.object({
 export default function LoginForm() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const router = useRouter();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -64,7 +62,7 @@ export default function LoginForm() {
       setServerError(response.message);
     } else {
       // Force navigation to dashboard with full page reload to ensure proper state
-      window.location.href = "/dashboard";
+      window.location.assign("/dashboard");
     }
   } catch (error) {
     let errorMessage = "An unexpected error occurred. Please try again.";

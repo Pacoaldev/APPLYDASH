@@ -11,25 +11,21 @@ import {
   Shield, 
   CheckCircle2, 
   Sparkles, 
-  Briefcase, 
-  Clock, 
-  TrendingUp,
   MapPin,
   DollarSign
 } from "lucide-react";
 import { useLocale } from "@/components/locale-provider";
 
 export default function Home() {
-  const [isLoaded, setIsLoaded] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [activeDemoColumn, setActiveDemoColumn] = useState<"applied" | "interviewing" | "offer">("applied");
   const [activeTab, setActiveTab] = useState<"tracking" | "analytics" | "kanban">("tracking");
-  const [showCelebration, setShowCelebration] = useState(false);
+  const [celebrationDismissed, setCelebrationDismissed] = useState(false);
   const router = useRouter();
   const { t } = useLocale();
+  const showCelebration = activeDemoColumn === "offer" && !celebrationDismissed;
 
   useEffect(() => {
-    setIsLoaded(true);
     const checkSession = async () => {
       try {
         const { createClient } = await import("@/utils/supabase/client");
@@ -47,14 +43,15 @@ export default function Home() {
 
   // Update celebration state when demo card reaches 'offer'
   useEffect(() => {
-    if (activeDemoColumn === "offer") {
-      setShowCelebration(true);
-      const timer = setTimeout(() => setShowCelebration(false), 5000);
-      return () => clearTimeout(timer);
-    } else {
-      setShowCelebration(false);
-    }
+    if (activeDemoColumn !== "offer") return;
+    const timer = setTimeout(() => setCelebrationDismissed(true), 5000);
+    return () => clearTimeout(timer);
   }, [activeDemoColumn]);
+
+  const handleDemoColumnChange = (column: "applied" | "interviewing" | "offer") => {
+    if (column !== "offer") setCelebrationDismissed(false);
+    setActiveDemoColumn(column);
+  };
 
   // Demo stats calculator based on card position
   const getDemoStats = () => {
@@ -213,7 +210,7 @@ export default function Home() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 h-auto min-h-55">
             {/* Column 1: Applied */}
             <div 
-              onClick={() => setActiveDemoColumn("applied")}
+              onClick={() => handleDemoColumnChange("applied")}
               className={`rounded-2xl p-4 transition-all duration-300 cursor-pointer border ${
                 activeDemoColumn === "applied" 
                   ? "bg-blue-500/5 border-blue-500/30 shadow-inner" 
@@ -233,7 +230,7 @@ export default function Home() {
 
             {/* Column 2: Interviewing */}
             <div 
-              onClick={() => setActiveDemoColumn("interviewing")}
+              onClick={() => handleDemoColumnChange("interviewing")}
               className={`rounded-2xl p-4 transition-all duration-300 cursor-pointer border ${
                 activeDemoColumn === "interviewing" 
                   ? "bg-amber-500/5 border-amber-500/30 shadow-inner" 
@@ -253,7 +250,7 @@ export default function Home() {
 
             {/* Column 3: Offer */}
             <div 
-              onClick={() => setActiveDemoColumn("offer")}
+              onClick={() => handleDemoColumnChange("offer")}
               className={`rounded-2xl p-4 transition-all duration-300 cursor-pointer border relative overflow-hidden ${
                 activeDemoColumn === "offer" 
                   ? "bg-emerald-500/5 border-emerald-500/30 shadow-inner" 

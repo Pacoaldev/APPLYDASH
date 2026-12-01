@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { getClientConfig } from '@/lib/client-config';
 
 interface ClientDiagnostics {
@@ -23,9 +24,22 @@ interface ClientDiagnostics {
   };
 }
 
+interface ServerHealth {
+  status: string;
+  environment: string;
+  platform: string;
+  nodeVersion: string;
+  configValid: boolean;
+  variables?: Record<string, string | boolean>;
+}
+interface DebugWindowEnv {
+  NEXT_PUBLIC_SUPABASE_URL?: string;
+  NEXT_PUBLIC_SUPABASE_ANON_KEY?: string;
+  NEXT_PUBLIC_SITE_URL?: string;
+}
 export default function DebugPage() {
   const [diagnostics, setDiagnostics] = useState<ClientDiagnostics | null>(null);
-  const [serverHealth, setServerHealth] = useState<any>(null);
+  const [serverHealth, setServerHealth] = useState<ServerHealth | null>(null);
 
   useEffect(() => {
     // Client-side diagnostics
@@ -43,8 +57,9 @@ export default function DebugPage() {
         }
 
         // Check window.__ENV__ availability
-        const windowEnvAvailable = typeof window !== 'undefined' && !!(window as any).__ENV__;
-        const windowEnv = windowEnvAvailable ? (window as any).__ENV__ : {};
+        const debugWindow = typeof window !== 'undefined' ? (window as unknown as { __ENV__?: DebugWindowEnv }) : undefined;
+        const windowEnvAvailable = !!debugWindow?.__ENV__;
+        const windowEnv = debugWindow?.__ENV__ ?? {};
 
         // Get client config
         const clientConfig = await getClientConfig();
@@ -361,12 +376,12 @@ export default function DebugPage() {
           >
             Test Create Job
           </button>
-          <a
+          <Link
             href="/"
             className="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700 inline-block"
           >
             Back to Home
-          </a>
+          </Link>
         </div>
 
         {/* Footer info */}
