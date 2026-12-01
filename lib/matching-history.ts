@@ -4,6 +4,8 @@ export type HistoryRun = {
   createdAt?: string;
   sourceUrl?: string;
   brief?: { company?: string; role?: string };
+  // Present in the exported MinionJobker history and rendered by MatchingHistoryPanel.
+  evaluation?: { globalScore?: number };
 };
 
 export type MatchContext = {

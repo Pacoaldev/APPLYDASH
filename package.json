@@ -6,7 +6,7 @@
     "dev": "node scripts/inject-env.js && next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "postinstall": "prisma generate || true",
     "check-env": "node scripts/check-env.js",
     "build:strict": "node scripts/check-env.js && next build",

@@ -409,11 +409,10 @@ export default function JobGrid({ data, onJobsChange, onShowHistory, onShowMatch
     return () => ro.disconnect();
   }, []);
 
-  const [tempRowId, setTempRowId] = useState<string | null>(null);
-  // The unsaved row can also be persisted from the detail panel; clear the flag when it is gone.
-  useEffect(() => {
-    if (tempRowId && !data.some((j) => j.id === tempRowId)) setTempRowId(null);
-  }, [data, tempRowId]);
+  const [pendingTempRowId, setTempRowId] = useState<string | null>(null);
+  // The unsaved row can also be persisted from the detail panel, so it is only pending while it exists.
+  const tempRowId =
+    pendingTempRowId && rowData.some((j) => j.id === pendingTempRowId) ? pendingTempRowId : null;
   const [isSaving, setIsSaving] = useState(false);
   const [dirtyRows, setDirtyRows] = useState<Map<string, Job>>(new Map()); // id → original snapshot
   const [isUpdating, setIsUpdating] = useState(false);
