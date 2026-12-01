@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Job } from "@/types/job";
-import { KANBAN_COLUMNS, getStatusStyle, isFollowUpDue, displayStatus, canonicalStatus } from "@/lib/job-utils";
+import { KANBAN_COLUMNS, getStatusStyle, isFollowUpDue, displayStatus, canonicalStatus, isUnsavedId } from "@/lib/job-utils";
 import { updateJob } from "@/app/dashboard/actions";
 import { toast } from "sonner";
 import { useLocale } from "@/components/locale-provider";
@@ -39,6 +39,11 @@ export function JobKanban({ jobs, onHistory, onJobsChange }: Props) {
       setDraggingId(null);
       return;
     }
+    // Unsaved rows have no database record yet; the grid owns their save.
+    if (isUnsavedId(job.id)) {
+      setDraggingId(null);
+      return;
+    }
 
     const updated = { ...job, status: targetStatus };
     const result = await updateJob(updated);
@@ -70,7 +75,7 @@ export function JobKanban({ jobs, onHistory, onJobsChange }: Props) {
               return (
                 <div
                   key={job.id}
-                  draggable
+                  draggable={!isUnsavedId(job.id)}
                   onDragStart={() => setDraggingId(job.id)}
                   onDragEnd={() => setDraggingId(null)}
                   className="rounded-lg border border-border bg-card p-3 shadow-sm cursor-grab active:cursor-grabbing"
@@ -98,9 +103,11 @@ export function JobKanban({ jobs, onHistory, onJobsChange }: Props) {
                     <select
                       key={`${job.id}-${job.status}-${locale}`}
                       defaultValue={displayStatus(job.status, locale)}
+                      disabled={isUnsavedId(job.id)}
                       onChange={async (e) => {
                         const stored = canonicalStatus(e.target.value) || e.target.value;
                         if (!stored || stored === (job.status ?? "")) return;
+                        if (isUnsavedId(job.id)) return;
                         const result = await updateJob({ ...job, status: stored });
                         if (result.success && result.data) {
                           onJobsChange(jobs.map((j) => (j.id === job.id ? { ...j, ...result.data } : j)));

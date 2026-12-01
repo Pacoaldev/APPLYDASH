@@ -131,6 +131,12 @@ export function parseDate(value: string | null): Date | null {
   return isNaN(d.getTime()) ? null : d;
 }
 
+// Rows added in the dashboard grid hold a "temp_<uuid>" id until they are persisted.
+// Anything that needs a database id (update, delete, status history) must skip them.
+export function isUnsavedId(id: string | null | undefined): boolean {
+  return typeof id === "string" && id.startsWith("temp_");
+}
+
 export function isThisWeek(dateStr: string | null): boolean {
   const d = parseDate(dateStr);
   if (!d) return false;

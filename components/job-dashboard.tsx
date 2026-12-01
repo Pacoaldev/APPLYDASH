@@ -274,8 +274,15 @@ export function JobDashboard({ data }: Props) {
       <JobDetailPanel
         job={detailJob}
         onClose={() => setDetailJob(null)}
-        onSave={(updated) => {
-          handleJobsChange(jobs.map((j) => j.id === updated.id ? updated : j));
+        onSave={(updated, replacedId) => {
+          // A row saved for the first time from the detail panel comes back with a real id,
+          // so the placeholder row has to be swapped out instead of matched by id.
+          const base = replacedId ? jobs.filter((j) => j.id !== replacedId) : jobs;
+          handleJobsChange(
+            base.some((j) => j.id === updated.id)
+              ? base.map((j) => (j.id === updated.id ? updated : j))
+              : [...base, updated]
+          );
           setDetailJob(null);
         }}
         onShowMatching={setMatchingJob}

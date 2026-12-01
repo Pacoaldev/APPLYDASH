@@ -5,7 +5,7 @@ import { fetchStatusHistory } from "@/app/dashboard/actions";
 import { JobStatusHistoryEntry } from "@/types/job";
 import { useLocale } from "@/components/locale-provider";
 import { Loader2, X } from "lucide-react";
-import { getStatusStyle, displayStatus } from "@/lib/job-utils";
+import { getStatusStyle, displayStatus, isUnsavedId } from "@/lib/job-utils";
 
 type Props = {
   jobId: string | null;
@@ -19,7 +19,7 @@ export function StatusHistoryPanel({ jobId, company, onClose }: Props) {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!jobId) return;
+    if (!jobId || isUnsavedId(jobId)) return;
     setLoading(true);
     fetchStatusHistory(jobId).then((result) => {
       if (result.success && result.data) setHistory(result.data);

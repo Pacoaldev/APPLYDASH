@@ -46,7 +46,7 @@ import { GlowingButton } from "./ui/glowing-button";
 import { useTheme } from "@/components/theme-provider";
 import { useLocale } from "@/components/locale-provider";
 import { getAgGridLocale } from "@/lib/ag-grid-locale";
-import { getStatusStyle, isFollowUpDue, parseTagsInput, formatDateDDMMYY, displayStatus, canonicalStatus, displayType, canonicalType } from "@/lib/job-utils";
+import { getStatusStyle, isFollowUpDue, parseTagsInput, formatDateDDMMYY, displayStatus, canonicalStatus, displayType, canonicalType, isUnsavedId } from "@/lib/job-utils";
 import cellContents from "@/data/cellContents";
 import { saveMatchingHistory } from "@/utils/indexedDB";
 
@@ -410,6 +410,10 @@ export default function JobGrid({ data, onJobsChange, onShowHistory, onShowMatch
   }, []);
 
   const [tempRowId, setTempRowId] = useState<string | null>(null);
+  // The unsaved row can also be persisted from the detail panel; clear the flag when it is gone.
+  useEffect(() => {
+    if (tempRowId && !data.some((j) => j.id === tempRowId)) setTempRowId(null);
+  }, [data, tempRowId]);
   const [isSaving, setIsSaving] = useState(false);
   const [dirtyRows, setDirtyRows] = useState<Map<string, Job>>(new Map()); // id → original snapshot
   const [isUpdating, setIsUpdating] = useState(false);
@@ -551,7 +555,6 @@ export default function JobGrid({ data, onJobsChange, onShowHistory, onShowMatch
 
   const handleToggleTag = useCallback(
     async (job: Job, tag: string) => {
-      if (job.id.toString().startsWith("temp_")) return;
       const isPresent = job.tags.includes(tag);
       let nextTags = [...job.tags];
       if (tag === "Archivado") {
@@ -572,6 +575,9 @@ export default function JobGrid({ data, onJobsChange, onShowHistory, onShowMatch
 
       // Update locally first (optimistic UI)
       updateRows(rowData.map((j) => (j.id === job.id ? updatedJob : j)));
+
+      // An unsaved row is local-only: nothing to persist until the grid save runs.
+      if (isUnsavedId(job.id)) return;
 
       try {
         const result = await updateJob(updatedJob);
@@ -919,7 +925,7 @@ export default function JobGrid({ data, onJobsChange, onShowHistory, onShowMatch
   };
 
   const onCellValueChanged = (event: CellValueChangedEvent<Job>) => {
-    if (event.data.id.toString().startsWith("temp_")) return;
+    if (isUnsavedId(event.data.id)) return;
     setDirtyRows((prev) => {
       const next = new Map(prev);
       // Only save the original snapshot the first time this row becomes dirty
@@ -985,6 +991,14 @@ export default function JobGrid({ data, onJobsChange, onShowHistory, onShowMatch
     setIsDeleting(true);
     const rowNode = gridRef.current?.api?.getRowNode(selectedRowId);
     if (!rowNode?.data) {
+      setIsDeleting(false);
+      return;
+    }
+    // An unsaved row has no database record, so deleting it means discarding it locally.
+    if (isUnsavedId(rowNode.data.id)) {
+      updateRows(rowData.filter((j) => j.id !== rowNode.data!.id));
+      setTempRowId(null);
+      setSelectedRowId(null);
       setIsDeleting(false);
       return;
     }
@@ -1235,7 +1249,7 @@ export default function JobGrid({ data, onJobsChange, onShowHistory, onShowMatch
                 <Trash2 className="mr-2 h-4 w-4 text-red-600" /> {t.dashboard.delete}
               </GlowingButton>
             )}
-            {selectedJob && onShowHistory && (
+            {selectedJob && !isUnsavedId(selectedJob.id) && onShowHistory && (
               <GlowingButton onClick={() => onShowHistory(selectedJob)} className="w-fit" variant="ghost">
                 <History className="mr-2 h-4 w-4" /> {t.dashboard.history}
               </GlowingButton>

@@ -3,16 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Job } from "@/types/job";
 import { useLocale } from "@/components/locale-provider";
-import { updateJob } from "@/app/dashboard/actions";
+import { createJob, updateJob } from "@/app/dashboard/actions";
 import { toast } from "sonner";
 import { X, Save, ExternalLink, Loader2, FileText, Mail, Lock, Eye, Plus, Trash2, Archive, ShieldAlert, Sparkles } from "lucide-react";
-import { displayStatus, displayType, canonicalStatus, canonicalType } from "@/lib/job-utils";
+import { displayStatus, displayType, canonicalStatus, canonicalType, isUnsavedId } from "@/lib/job-utils";
 import cellContents from "@/data/cellContents";
 
 type Props = {
   job: Job | null;
   onClose: () => void;
-  onSave: (updated: Job) => void;
+  onSave: (updated: Job, replacedId?: string) => void;
   onShowMatching?: (job: Job) => void;
 };
 
@@ -76,13 +76,18 @@ export function JobDetailPanel({ job, onClose, onSave, onShowMatching }: Props) 
   const handleSave = async () => {
     if (!form || !isDirty) return;
     setSaving(true);
+    // Rows added from the grid keep a "temp_<uuid>" id until they are persisted.
+    // updateJob requires a real UUID, so an unsaved row must be created instead.
+    const isUnsaved = isUnsavedId(form.id);
     try {
-      const result = await updateJob(form);
+      const result = isUnsaved ? await createJob(form) : await updateJob(form);
       if (result.error) {
-        toast.error(t.dashboard.toast.updateError, { description: result.error });
+        toast.error(isUnsaved ? t.dashboard.toast.saveError : t.dashboard.toast.updateError, {
+          description: result.error,
+        });
       } else if (result.success && result.data) {
-        toast.success(t.dashboard.toast.updateSuccess);
-        onSave(result.data as Job);
+        toast.success(isUnsaved ? t.dashboard.toast.saveSuccess : t.dashboard.toast.updateSuccess);
+        onSave(result.data as Job, isUnsaved ? form.id : undefined);
         onClose();
       }
     } catch {
